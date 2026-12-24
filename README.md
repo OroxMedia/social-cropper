@@ -12,11 +12,11 @@ The application opens a single-window editor where you can load an image, choose
 
 ## Installing and updating on Windows
 
-Download `SocialCropper-Setup.exe` from the latest stable [GitHub Release](../../releases/latest) and run it. The installer uses a per-user folder under `%LOCALAPPDATA%`, creates a Start Menu shortcut, and offers an optional desktop shortcut. It does not need administrator access. Running a newer setup over the current installation keeps your settings and custom logos.
+Download `SocialCropper.exe` from the latest stable [GitHub Release](../../releases/latest) and launch it directly. Keep it in a writable folder that syncs through ownCloud; that executable is the app's launch point and updates itself in place when a newer stable release is available.
 
 The installed app checks GitHub Releases when it starts. When a newer stable version is available, it downloads and verifies `SocialCropper.exe`, then replaces the installed executable and starts it. Update failures are logged to `%LOCALAPPDATA%\SocialCropper\logs\updater.log`; if an update cannot be verified or installed, the current version starts. The same update behavior applies to a standalone executable in a writable folder. Source launches do not perform executable updates.
 
-For standalone use, download `SocialCropper.exe` from the release and put it in a writable folder. Do not keep it in a protected location such as `Program Files` if you want automatic updates.
+Automatic updates preserve settings and custom logos because they replace only the executable. Do not keep it in a protected location such as `Program Files` if you want automatic updates.
 
 ## Building for Windows
 
@@ -24,7 +24,7 @@ Build on 64-bit Windows. Install the packages in `requirements.txt` into `.venv-
 
 The executable bundles Python, the application dependencies, the Cairo/GTK DLLs, and the default logo assets. PyInstaller extracts bundled files to a temporary directory when the app starts, so first launch can take longer than the previous one-folder build. `social_cropper/version.py` is the version source. CI embeds the repository automatically for update checks. To make a local test build check a public test repository, set `REPOSITORY` in `social_cropper/release_config.py` before building.
 
-Releases are built by `.github/workflows/release.yml` after pushing a new `vMAJOR.MINOR.PATCH` tag. Use the workflow's manual dispatch to produce a test package without publishing a release; its optional `update_repository` input points the test build at a public test repository. Manual builds always use the source version. The artifacts are `SocialCropper-Setup.exe`, `SocialCropper.exe`, and `SHA256SUMS.txt`.
+Releases are built by `.github/workflows/release.yml` after pushing a new `vMAJOR.MINOR.PATCH` tag. Use the workflow's manual dispatch to produce a test package without publishing a release; its optional `update_repository` input points the test build at a public test repository. Manual builds always use the source version. Releases contain `SocialCropper.exe` and `SHA256SUMS.txt`.
 
 ## Logo Assets Trust Model
 
