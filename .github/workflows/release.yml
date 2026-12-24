@@ -203,11 +203,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
+          $PSNativeCommandUseErrorActionPreference = $false
           gh release view "${{ github.ref_name }}" --repo "${{ github.repository }}" *> $null
-          if ($LASTEXITCODE -eq 0) {
+          $releaseCheckExitCode = $LASTEXITCODE
+          if ($releaseCheckExitCode -eq 0) {
             throw "Release ${{ github.ref_name }} already exists. Published versions are immutable."
           }
-          if ($LASTEXITCODE -ne 1) { throw "Could not confirm that the release is absent." }
+          if ($releaseCheckExitCode -ne 1) { throw "Could not confirm that the release is absent." }
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
