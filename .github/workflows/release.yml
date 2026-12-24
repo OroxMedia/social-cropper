@@ -130,7 +130,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
           if (-not (Test-Path dist\SocialCropper-Setup.exe)) { throw "Installer was not created" }
           $setupVersion = (Get-Item dist\SocialCropper-Setup.exe).VersionInfo.ProductVersion
-          if ($setupVersion -ne "$env:APP_VERSION.0") { throw "Installer metadata version mismatch: $setupVersion" }
+          if ($setupVersion.Trim() -ne $env:APP_VERSION) { throw "Installer metadata version mismatch: $setupVersion" }
 
       - name: Sign installer when configured
         shell: pwsh
