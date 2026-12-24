@@ -1,0 +1,226 @@
+name: Windows build and release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      update_repository:
+        description: Optional public OWNER/REPOSITORY to use as the test build update source
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: social-cropper-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Require public repository for production self-updates
+        if: ${{ github.event_name == 'push' || inputs.update_repository != '' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPDATE_REPOSITORY_INPUT: ${{ inputs.update_repository }}
+        run: |
+          $targetRepository = $env:GITHUB_REPOSITORY
+          if ($env:UPDATE_REPOSITORY_INPUT) { $targetRepository = $env:UPDATE_REPOSITORY_INPUT.Trim() }
+          $visibility = gh api "repos/$targetRepository" --jq .visibility
+          if ($LASTEXITCODE -ne 0) { throw "Could not determine repository visibility" }
+          if ($visibility.Trim() -ne 'public') { throw "Self-updates require a public release repository; do not embed private repository credentials in the application." }
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate release version
+        shell: pwsh
+        env:
+          UPDATE_REPOSITORY_INPUT: ${{ inputs.update_repository }}
+        run: |
+          $updateRepository = $env:GITHUB_REPOSITORY
+          if ('${{ github.event_name }}' -eq 'workflow_dispatch' -and $env:UPDATE_REPOSITORY_INPUT) { $updateRepository = $env:UPDATE_REPOSITORY_INPUT.Trim() }
+          if ($updateRepository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { throw "Invalid update repository: $updateRepository" }
+          "UPDATE_REPOSITORY=$updateRepository" >> $env:GITHUB_ENV
+          $versionLine = (Select-String -Path social_cropper/version.py -Pattern '^__version__\s*=\s*"([^"]+)"$').Matches.Groups[1].Value
+          if (-not $versionLine) { throw "Could not read the source version" }
+          $sourceVersion = $versionLine.Trim()
+          if ('${{ github.event_name }}' -eq 'push') {
+            $tagVersion = '${{ github.ref_name }}'
+            if ($tagVersion -notmatch '^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') { throw "Invalid stable SemVer tag: $tagVersion" }
+            $tagVersion = $tagVersion.Substring(1)
+            if ($tagVersion -ne $sourceVersion) { throw "Tag $tagVersion does not match source version $sourceVersion" }
+            "APP_VERSION=$tagVersion" >> $env:GITHUB_ENV
+          } else {
+            if ($sourceVersion -notmatch '^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') { throw "Source version must be stable MAJOR.MINOR.PATCH" }
+            "APP_VERSION=$sourceVersion" >> $env:GITHUB_ENV
+          }
+          @"
+          REPOSITORY = "$updateRepository"
+          SIGNER_SUBJECT = ""
+          "@ | Set-Content -Encoding utf8 social_cropper/release_config.py
+
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+
+      - name: Run tests and source validation
+        shell: pwsh
+        run: |
+          python -m unittest discover -v
+          if ($LASTEXITCODE -ne 0) { throw "Unit tests failed" }
+          python -m compileall -q main.py social_cropper tools
+          if ($LASTEXITCODE -ne 0) { throw "Python compilation failed" }
+
+      - name: Import optional signing certificate
+        shell: pwsh
+        env:
+          WINDOWS_SIGNING_CERTIFICATE: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE }}
+          WINDOWS_SIGNING_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
+        run: |
+          $subject = ""
+          if ($env:WINDOWS_SIGNING_CERTIFICATE -and $env:WINDOWS_SIGNING_PASSWORD) {
+            $bytes = [Convert]::FromBase64String($env:WINDOWS_SIGNING_CERTIFICATE)
+            [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\signing.pfx", $bytes)
+            $cert = Import-PfxCertificate -FilePath "$env:RUNNER_TEMP\signing.pfx" -CertStoreLocation Cert:\CurrentUser\My -Password (ConvertTo-SecureString $env:WINDOWS_SIGNING_PASSWORD -AsPlainText -Force)
+            if (-not $cert) { throw "Could not import code signing certificate" }
+            $subject = $cert.Subject.Replace('"', "\`\"")
+          }
+          @"
+          REPOSITORY = "$env:UPDATE_REPOSITORY"
+          SIGNER_SUBJECT = "$subject"
+          "@ | Set-Content -Encoding utf8 social_cropper/release_config.py
+
+      - name: Build standalone executable
+        shell: pwsh
+        run: ./build.ps1
+
+      - name: Sign executable when configured
+        shell: pwsh
+        env:
+          WINDOWS_SIGNING_CERTIFICATE: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE }}
+          WINDOWS_SIGNING_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
+        run: |
+          if ($env:WINDOWS_SIGNING_CERTIFICATE -and $env:WINDOWS_SIGNING_PASSWORD) {
+            $signTool = (Get-Command signtool.exe -ErrorAction SilentlyContinue).Source
+            if (-not $signTool) { $signTool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName }
+            if (-not $signTool) { throw "Windows SDK signtool.exe was not found" }
+            & $signTool sign /fd SHA256 /f "$env:RUNNER_TEMP\signing.pfx" /p $env:WINDOWS_SIGNING_PASSWORD /tr http://timestamp.digicert.com /td SHA256 dist\SocialCropper.exe
+            if ($LASTEXITCODE -ne 0) { throw "Executable signing failed" }
+          }
+
+      - name: Build per-user installer
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          & $iscc installer\SocialCropper.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+          if (-not (Test-Path dist\SocialCropper-Setup.exe)) { throw "Installer was not created" }
+          $setupVersion = (Get-Item dist\SocialCropper-Setup.exe).VersionInfo.ProductVersion
+          if ($setupVersion -ne "$env:APP_VERSION.0") { throw "Installer metadata version mismatch: $setupVersion" }
+
+      - name: Sign installer when configured
+        shell: pwsh
+        env:
+          WINDOWS_SIGNING_CERTIFICATE: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE }}
+          WINDOWS_SIGNING_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
+        run: |
+          if ($env:WINDOWS_SIGNING_CERTIFICATE -and $env:WINDOWS_SIGNING_PASSWORD) {
+            $signTool = (Get-Command signtool.exe -ErrorAction SilentlyContinue).Source
+            if (-not $signTool) { $signTool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName }
+            if (-not $signTool) { throw "Windows SDK signtool.exe was not found" }
+            & $signTool sign /fd SHA256 /f "$env:RUNNER_TEMP\signing.pfx" /p $env:WINDOWS_SIGNING_PASSWORD /tr http://timestamp.digicert.com /td SHA256 dist\SocialCropper-Setup.exe
+            if ($LASTEXITCODE -ne 0) { throw "Installer signing failed" }
+          }
+
+      - name: Verify Authenticode signatures
+        shell: pwsh
+        env:
+          WINDOWS_SIGNING_CERTIFICATE: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE }}
+          WINDOWS_SIGNING_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
+        run: |
+          if ($env:WINDOWS_SIGNING_CERTIFICATE -and $env:WINDOWS_SIGNING_PASSWORD) {
+            $signTool = (Get-Command signtool.exe -ErrorAction SilentlyContinue).Source
+            if (-not $signTool) { $signTool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName }
+            if (-not $signTool) { throw "Windows SDK signtool.exe was not found" }
+            & $signTool verify /pa /v dist\SocialCropper.exe
+            if ($LASTEXITCODE -ne 0) { throw "Executable signature verification failed" }
+            & $signTool verify /pa /v dist\SocialCropper-Setup.exe
+            if ($LASTEXITCODE -ne 0) { throw "Installer signature verification failed" }
+          }
+
+      - name: Verify artifact versions and create checksums
+        shell: pwsh
+        run: |
+          if (-not (Test-Path dist\SocialCropper.exe) -or -not (Test-Path dist\SocialCropper-Setup.exe)) { throw "Expected artifacts were not generated" }
+          $sums = foreach ($file in @('SocialCropper.exe', 'SocialCropper-Setup.exe')) {
+            $hash = (Get-FileHash "dist\$file" -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash *$file"
+          }
+          $sums | Set-Content -Encoding ascii dist\SHA256SUMS.txt
+          $metadata = (Get-Item dist\SocialCropper.exe).VersionInfo.FileVersion
+          if ($metadata -ne $env:APP_VERSION) { throw "Executable metadata version mismatch: $metadata" }
+
+      - name: Upload packaged artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SocialCropper-${{ github.ref_name }}-windows-release
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            dist/SocialCropper.exe
+            dist/SocialCropper-Setup.exe
+            dist/SHA256SUMS.txt
+
+  publish:
+    if: ${{ github.event_name == 'push' }}
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download packaged artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: SocialCropper-${{ github.ref_name }}-windows-release
+          path: dist
+
+      - name: Refuse to overwrite an existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          if gh release view "${{ github.ref_name }}" --repo "${{ github.repository }}" *> $null; then
+            throw "Release ${{ github.ref_name }} already exists. Published versions are immutable."
+          }
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Social Cropper ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/SocialCropper.exe
+            dist/SocialCropper-Setup.exe
+            dist/SHA256SUMS.txt
+
+  manual-build-notice:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mark build as non-release
+        run: echo "Manual package uploaded as a workflow artifact; no GitHub Release was published."
