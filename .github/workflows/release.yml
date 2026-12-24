@@ -93,11 +93,13 @@ jobs:
             [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\signing.pfx", $bytes)
             $cert = Import-PfxCertificate -FilePath "$env:RUNNER_TEMP\signing.pfx" -CertStoreLocation Cert:\CurrentUser\My -Password (ConvertTo-SecureString $env:WINDOWS_SIGNING_PASSWORD -AsPlainText -Force)
             if (-not $cert) { throw "Could not import code signing certificate" }
-            $subject = $cert.Subject.Replace('"', "\`\"")
+            $subject = $cert.Subject
           }
+          $repositoryLiteral = ConvertTo-Json -InputObject $env:UPDATE_REPOSITORY -Compress
+          $subjectLiteral = ConvertTo-Json -InputObject $subject -Compress
           @"
-          REPOSITORY = "$env:UPDATE_REPOSITORY"
-          SIGNER_SUBJECT = "$subject"
+          REPOSITORY = $repositoryLiteral
+          SIGNER_SUBJECT = $subjectLiteral
           "@ | Set-Content -Encoding utf8 social_cropper/release_config.py
 
       - name: Build standalone executable
