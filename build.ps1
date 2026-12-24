@@ -3,6 +3,11 @@ Param(
 )
 
 $ErrorActionPreference = 'Stop'
+$gtkBin = Join-Path $PSScriptRoot "lib"
+if (-not (Test-Path (Join-Path $gtkBin "cairo-2.dll"))) {
+    throw "The Cairo/GTK runtime DLLs are missing from '$gtkBin'."
+}
+$env:PATH = "$gtkBin;$env:PATH"
 
 if ($Clean) {
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue build
@@ -24,8 +29,6 @@ if (Test-Path $venvPython) {
 if ($LASTEXITCODE -ne 0) {
     throw "The selected Python environment is missing build dependencies. Run '.venv-windows\Scripts\python.exe -m pip install -r requirements.txt' and retry."
 }
-
-$gtkBin = Join-Path $PSScriptRoot "lib"
 
 $dlls = @(
     "cairo-2.dll",
