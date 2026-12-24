@@ -39,7 +39,7 @@ class UpdaterReleaseTests(unittest.TestCase):
             self.assertIsNone(updater._release_asset())
 
     def test_rejects_release_without_executable_or_checksums_asset(self):
-        releases = [{"tag_name": "v1.1.0", "assets": []}]
+        releases = [{"tag_name": "v1.2.0", "assets": []}]
         with patch.object(updater, "REPOSITORY", "owner/repo"), patch.object(updater, "_request", return_value=_Response(json.dumps(releases).encode())):
             with self.assertRaises(updater.UpdateError):
                 updater._release_asset()

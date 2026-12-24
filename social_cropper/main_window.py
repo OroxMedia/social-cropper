@@ -19,7 +19,6 @@ from PyQt6.QtWidgets import (
     QMessageBox,
     QToolBar,
     QCheckBox,
-    QButtonGroup,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -27,7 +26,6 @@ from PyQt6.QtWidgets import (
     QGraphicsPixmapItem,
     QGraphicsScene,
     QLineEdit,
-    QRadioButton,
     QSpinBox,
     QDoubleSpinBox,
 )
@@ -130,15 +128,13 @@ class MainWindow(QMainWindow):
         tb.addWidget(self.logo_combo)
 
         tb.addWidget(QLabel("Logo:"))
-        self.rb_left = QRadioButton("Top-Left")
-        self.rb_right = QRadioButton("Top-Right")
-        bg = QButtonGroup(self)
-        bg.addButton(self.rb_left)
-        bg.addButton(self.rb_right)
-        self.rb_left.setChecked(True)
-        self.rb_left.toggled.connect(self.on_logo_pos_changed)
-        tb.addWidget(self.rb_left)
-        tb.addWidget(self.rb_right)
+        self.logo_position_combo = QComboBox()
+        self.logo_position_combo.addItem("Top-Left", (False, False))
+        self.logo_position_combo.addItem("Top-Right", (True, False))
+        self.logo_position_combo.addItem("Bottom-Left", (False, True))
+        self.logo_position_combo.addItem("Bottom-Right", (True, True))
+        self.logo_position_combo.currentIndexChanged.connect(self.on_logo_pos_changed)
+        tb.addWidget(self.logo_position_combo)
 
         tb.addSeparator()
 
@@ -422,8 +418,10 @@ class MainWindow(QMainWindow):
         self._update_logo_preview()
         self._update_queue_actions()
 
-    def on_logo_pos_changed(self, checked: bool):
-        self.export_opts.logo_on_right = self.rb_right.isChecked()
+    def on_logo_pos_changed(self, index: int):
+        on_right, on_bottom = self.logo_position_combo.itemData(index)
+        self.export_opts.logo_on_right = on_right
+        self.export_opts.logo_on_bottom = on_bottom
         self._update_logo_preview()
 
     def on_include_logo_toggled(self, checked: bool):
@@ -452,6 +450,7 @@ class MainWindow(QMainWindow):
                 self.current_preset,
                 self.current_logo_preset if include_logo else None,
                 self.export_opts.logo_on_right,
+                self.export_opts.logo_on_bottom,
             )
         except Exception as exc:
             QMessageBox.warning(self, "Export", str(exc))
@@ -1019,8 +1018,7 @@ class MainWindow(QMainWindow):
         has_presets = bool(self.logo_presets)
         if self.logo_combo is not None:
             self.logo_combo.setEnabled(include_logo and has_presets)
-        self.rb_left.setEnabled(include_logo and has_presets)
-        self.rb_right.setEnabled(include_logo and has_presets)
+        self.logo_position_combo.setEnabled(include_logo and has_presets)
         if self.include_logo_checkbox is not None:
             # If no presets exist, or the current preset forbids logos, disable the toggle.
             self.include_logo_checkbox.setEnabled(has_presets and preset_allows_logo)
@@ -1100,7 +1098,10 @@ class MainWindow(QMainWindow):
             x = crop_width - margin_scene_x - pixmap.width()
         else:
             x = margin_scene_x
-        y = margin_scene_y
+        if self.export_opts.logo_on_bottom:
+            y = crop_height - margin_scene_y - pixmap.height()
+        else:
+            y = margin_scene_y
 
         x = max(0.0, min(x, crop_width - pixmap.width()))
         y = max(0.0, min(y, crop_height - pixmap.height()))
@@ -1169,6 +1170,7 @@ class MainWindow(QMainWindow):
             logo=logo_copy,
             logo_on_right=self.export_opts.logo_on_right,
             include_logo=include_logo,
+            logo_on_bottom=self.export_opts.logo_on_bottom,
         )
         action, idx = self.queue_manager.add_entry(entry)
         if action == "updated":
@@ -1216,6 +1218,7 @@ class MainWindow(QMainWindow):
                     entry.preset,
                     logo_to_use,
                     entry.logo_on_right,
+                    entry.logo_on_bottom,
                 )
             except Exception as exc:
                 failures.append(f"{entry.preset_label}: {exc}")
@@ -1255,6 +1258,7 @@ class MainWindow(QMainWindow):
         preset: AspectPreset,
         logo: Optional[LogoPreset],
         logo_on_right: bool,
+        logo_on_bottom: bool = False,
     ) -> Tuple[Image.Image, Tuple[int, int]]:
         if not self.current_image_path or self.original_qpixmap is None:
             raise RuntimeError("No image loaded.")
@@ -1301,7 +1305,10 @@ class MainWindow(QMainWindow):
                 lx = cropped.width - margin - logo_img.width
             else:
                 lx = margin
-            ly = margin
+            if logo_on_bottom:
+                ly = cropped.height - margin - logo_img.height
+            else:
+                ly = margin
 
             lx = max(0, min(lx, cropped.width - logo_img.width))
             ly = max(0, min(ly, cropped.height - logo_img.height))

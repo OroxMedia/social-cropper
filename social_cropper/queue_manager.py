@@ -34,7 +34,10 @@ class QueueManager:
         include_logo = entry.include_logo and entry.preset.allow_logo
         if include_logo:
             logo_name = entry.logo.name if entry.logo else "Missing"
-            position = "Top-Right" if entry.logo_on_right else "Top-Left"
+            if entry.logo_on_bottom:
+                position = "Bottom-Right" if entry.logo_on_right else "Bottom-Left"
+            else:
+                position = "Top-Right" if entry.logo_on_right else "Top-Left"
             logo_part = f"Logo: {logo_name} ({position})"
         else:
             logo_part = "Logo: None"
@@ -165,10 +168,11 @@ class QueueManager:
         self._select_logo(entry.logo)
 
         self.window.export_opts.logo_on_right = entry.logo_on_right
-        if entry.logo_on_right:
-            self.window.rb_right.setChecked(True)
-        else:
-            self.window.rb_left.setChecked(True)
+        self.window.export_opts.logo_on_bottom = entry.logo_on_bottom
+        position = (entry.logo_on_right, entry.logo_on_bottom)
+        position_index = self.window.logo_position_combo.findData(position)
+        if position_index >= 0:
+            self.window.logo_position_combo.setCurrentIndex(position_index)
         self.window._update_queue_actions()
 
         self.window.statusBar().showMessage(

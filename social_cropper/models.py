@@ -25,3 +25,4 @@ class QueuedExport:
     logo: Optional[LogoPreset]
     logo_on_right: bool
     include_logo: bool
+    logo_on_bottom: bool = False

@@ -28,6 +28,7 @@ ASPECT_PRESETS = {
 class ExportOptions:
     logo_svg_path: Optional[str] = None
     logo_on_right: bool = False
+    logo_on_bottom: bool = False
     logo_height_px: int = 50
     margin_px: int = 10
     include_logo: bool = True
