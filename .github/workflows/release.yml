@@ -210,6 +210,7 @@ jobs:
             throw "Release ${{ github.ref_name }} already exists. Published versions are immutable."
           }
           if ($releaseCheckExitCode -ne 1) { throw "Could not confirm that the release is absent." }
+          exit 0
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
