@@ -120,32 +120,6 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "Executable signing failed" }
           }
 
-      - name: Build per-user installer
-        shell: pwsh
-        run: |
-          choco install innosetup --no-progress -y
-          $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
-          if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
-          & $iscc installer\SocialCropper.iss
-          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
-          if (-not (Test-Path dist\SocialCropper-Setup.exe)) { throw "Installer was not created" }
-          $setupVersion = (Get-Item dist\SocialCropper-Setup.exe).VersionInfo.ProductVersion
-          if ($setupVersion.Trim() -ne $env:APP_VERSION) { throw "Installer metadata version mismatch: $setupVersion" }
-
-      - name: Sign installer when configured
-        shell: pwsh
-        env:
-          WINDOWS_SIGNING_CERTIFICATE: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE }}
-          WINDOWS_SIGNING_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
-        run: |
-          if ($env:WINDOWS_SIGNING_CERTIFICATE -and $env:WINDOWS_SIGNING_PASSWORD) {
-            $signTool = (Get-Command signtool.exe -ErrorAction SilentlyContinue).Source
-            if (-not $signTool) { $signTool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName }
-            if (-not $signTool) { throw "Windows SDK signtool.exe was not found" }
-            & $signTool sign /fd SHA256 /f "$env:RUNNER_TEMP\signing.pfx" /p $env:WINDOWS_SIGNING_PASSWORD /tr http://timestamp.digicert.com /td SHA256 dist\SocialCropper-Setup.exe
-            if ($LASTEXITCODE -ne 0) { throw "Installer signing failed" }
-          }
-
       - name: Verify Authenticode signatures
         shell: pwsh
         env:
@@ -158,18 +132,14 @@ jobs:
             if (-not $signTool) { throw "Windows SDK signtool.exe was not found" }
             & $signTool verify /pa /v dist\SocialCropper.exe
             if ($LASTEXITCODE -ne 0) { throw "Executable signature verification failed" }
-            & $signTool verify /pa /v dist\SocialCropper-Setup.exe
-            if ($LASTEXITCODE -ne 0) { throw "Installer signature verification failed" }
           }
 
       - name: Verify artifact versions and create checksums
         shell: pwsh
         run: |
-          if (-not (Test-Path dist\SocialCropper.exe) -or -not (Test-Path dist\SocialCropper-Setup.exe)) { throw "Expected artifacts were not generated" }
-          $sums = foreach ($file in @('SocialCropper.exe', 'SocialCropper-Setup.exe')) {
-            $hash = (Get-FileHash "dist\$file" -Algorithm SHA256).Hash.ToLowerInvariant()
-            "$hash *$file"
-          }
+          if (-not (Test-Path dist\SocialCropper.exe)) { throw "Expected executable was not generated" }
+          $hash = (Get-FileHash 'dist\SocialCropper.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
+          $sums = "$hash *SocialCropper.exe"
           $sums | Set-Content -Encoding ascii dist\SHA256SUMS.txt
           $metadata = (Get-Item dist\SocialCropper.exe).VersionInfo.FileVersion
           if ($metadata -ne $env:APP_VERSION) { throw "Executable metadata version mismatch: $metadata" }
@@ -182,7 +152,6 @@ jobs:
           retention-days: 14
           path: |
             dist/SocialCropper.exe
-            dist/SocialCropper-Setup.exe
             dist/SHA256SUMS.txt
 
   publish:
@@ -221,7 +190,6 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             dist/SocialCropper.exe
-            dist/SocialCropper-Setup.exe
             dist/SHA256SUMS.txt
 
   manual-build-notice:
