@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Social Cropper — User Manual</title>
+<style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+html { background: #e8edf2; }
+body { margin: 0; color: #172433; font: 10pt/1.45 "Segoe UI", Arial, sans-serif; }
+.page { position: relative; width: 210mm; height: 297mm; margin: 10mm auto; padding: 15mm 16mm 18mm; overflow: hidden; background: #fff; box-shadow: 0 2mm 7mm #24384b22; page-break-after: always; break-after: page; }
+.page:last-child { page-break-after: auto; break-after: auto; }
+@media print { html { background: white; } .page { margin: 0; box-shadow: none; } }
+h1,h2,h3,p,ul,ol,table,figure { margin-top: 0; }
+h1 { margin-bottom: 4mm; color: #102b46; font-size: 27pt; line-height: 1.08; letter-spacing: -.5pt; }
+h2 { margin: 0 0 3mm; color: #123b5b; font-size: 17pt; line-height: 1.2; }
+h3 { margin: 4mm 0 1.5mm; color: #17668a; font-size: 11pt; }
+p { margin-bottom: 3mm; }
+ul,ol { margin-bottom: 3mm; padding-left: 6mm; }
+li { margin-bottom: 1.4mm; }
+strong { color: #112d46; }
+.eyebrow { margin-bottom: 2mm; color: #1380a6; font-size: 9pt; font-weight: 700; letter-spacing: 1.5pt; text-transform: uppercase; }
+.lead { color: #526476; font-size: 13pt; line-height: 1.45; }
+.small { color: #627386; font-size: 8.5pt; }
+.callout { margin: 3mm 0; padding: 3mm 4mm; border-left: 3px solid #e58b39; background: #fff7ec; }
+.info { border-left-color: #1780a6; background: #eef7fa; }
+.warning { border-left-color: #bc4e45; background: #fff1ef; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+.card { padding: 3mm 3.5mm; border: 1px solid #dce5eb; border-radius: 2mm; background: #fbfcfd; }
+.card h3 { margin-top: 0; }
+figure { margin: 3mm 0; }
+figure img { display: block; width: 100%; max-height: 104mm; object-fit: contain; border: 1px solid #d7e0e6; border-radius: 1.5mm; background: #f5f7f8; }
+figure.compact img { max-height: 75mm; }
+figcaption { margin-top: 1.5mm; color: #627386; font-size: 8pt; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 3mm; font-size: 8.7pt; }
+th { padding: 2mm; background: #123b5b; color: white; text-align: left; }
+td { padding: 1.8mm 2mm; border-bottom: 1px solid #dce5eb; vertical-align: top; }
+tr:nth-child(even) td { background: #f6f9fa; }
+.step { display: grid; grid-template-columns: 8mm 1fr; gap: 2mm; margin: 2mm 0; }
+.num { width: 6mm; height: 6mm; border-radius: 50%; background: #167da0; color: #fff; text-align: center; font-weight: bold; line-height: 6mm; }
+.step p { margin: 0 0 1mm; }
+.toolbar { padding: 2mm 3mm; border-radius: 2mm; background: #f1f5f7; font-size: 8.5pt; }
+.code { margin: 2mm 0 3mm; padding: 3mm 4mm; border-radius: 2mm; background: #f1f5f7; color: #23384a; font: 8.5pt/1.45 Consolas, monospace; white-space: pre-wrap; }
+.footer { position: absolute; right: 16mm; bottom: 8mm; left: 16mm; display: flex; justify-content: space-between; border-top: 1px solid #dce5eb; padding-top: 2mm; color: #748596; font-size: 8pt; }
+.cover { padding-top: 20mm; }
+.cover .brand { display: inline-block; margin-bottom: 16mm; padding: 2mm 4mm; border-radius: 2mm; background: #e9f4f7; color: #166c89; font-size: 10pt; font-weight: 700; letter-spacing: 1.2pt; }
+.cover h1 { max-width: 150mm; font-size: 36pt; }
+.cover .lead { max-width: 150mm; margin-bottom: 7mm; }
+.cover figure img { max-height: 119mm; }
+.toc { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm 5mm; margin: 4mm 0; color: #3c5265; font-size: 9pt; }
+.toc span { padding-bottom: 1mm; border-bottom: 1px dotted #b9c9d2; }
+.kbd { display: inline-block; padding: 0 .8mm; border: 1px solid #c9d4db; border-radius: 1mm; background: #f5f7f8; font: 8.5pt Consolas, monospace; }
+.path { font: 8.5pt Consolas, monospace; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+
+<section class="page cover">
+  <div class="brand">SOCIAL CROPPER</div>
+  <div class="eyebrow">User manual · December 2026</div>
+  <h1>Crop once.<br>Export for every channel.</h1>
+  <p class="lead">A practical guide to framing images, applying an SVG logo, and exporting one or many social-ready PNGs.</p>
+  <figure>
+    <img src="manual_assets/main-window.png" alt="Social Cropper main window showing an image, square crop frame, thirds grid, resize handle, and logo preview">
+    <figcaption>Real application screenshot. The landscape shown is a generated sample image; the controls and crop overlay are from the running app.</figcaption>
+  </figure>
+  <div class="toc">
+    <span>01 · Quick start and editor</span><span>02 · Crop controls</span>
+    <span>03 · Aspect presets</span><span>04 · Add a logo</span>
+    <span>05 · Configure logo size and margins</span><span>06 · Export one image</span>
+    <span>07 · Queue and batch export</span><span>08 · Troubleshooting</span>
+  </div>
+  <div class="footer"><span>Social Cropper · Prototype edition</span><span>Keep this guide beside the app</span></div>
+</section>
+
+<section class="page">
+  <div class="eyebrow">01 · Getting started</div>
+  <h2>Quick start</h2>
+  <div class="step"><div class="num">1</div><p>Choose <strong>Open Image</strong> and select a PNG, JPEG, BMP, or TIFF image.</p></div>
+  <div class="step"><div class="num">2</div><p>Choose an <strong>Aspect</strong> preset. The crop frame updates to that ratio.</p></div>
+  <div class="step"><div class="num">3</div><p>Drag the frame to position it. Drag its orange lower-right handle to resize.</p></div>
+  <div class="step"><div class="num">4</div><p>Choose whether to include a logo, select its preset, and choose a top corner.</p></div>
+  <div class="step"><div class="num">5</div><p>Select <strong>Export PNG</strong>, choose a save path, and save the finished image.</p></div>
+  <div class="callout info"><strong>What the app does:</strong> it crops the original image, resizes the result to the selected preset’s fixed output dimensions, optionally composites a logo, and saves a PNG.</div>
+  <h3>The editor at a glance</h3>
+  <div class="toolbar"><strong>Open Image</strong> · <strong>Aspect</strong> · <strong>Include Logo</strong> · <strong>Logo Preset</strong> · <strong>Top-Left / Top-Right</strong> · <strong>Add Export</strong> · <strong>View Queue</strong> · <strong>Export Queue</strong> · <strong>Export PNG</strong></div>
+  <figure class="compact">
+    <img src="manual_assets/main-window.png" alt="The Social Cropper editor with toolbar and crop frame">
+    <figcaption>The orange outline is the crop. The dotted thirds grid helps with composition. The logo preview shows how the overlay will sit in the exported crop.</figcaption>
+  </figure>
+  <div class="grid2">
+    <div class="card"><h3>Move and resize</h3><p>Drag inside the crop to move it. Use the orange square at the lower-right corner to resize; the selected aspect ratio remains locked.</p></div>
+    <div class="card"><h3>Zoom and pan</h3><p>Use the mouse wheel to zoom around the pointer. Hold the middle mouse button and drag to pan the canvas.</p></div>
+  </div>
+  <div class="footer"><span>Quick start and editor</span><span>Social Cropper · User manual</span></div>
+</section>
+
+<section class="page">
+  <div class="eyebrow">02 · Framing</div>
+  <h2>Set the crop</h2>
+  <p>The crop rectangle is constrained to the source image and always follows the selected preset’s ratio. Position the subject first, then resize to control how much of the image is included. The image itself does not move or change.</p>
+  <table>
+    <thead><tr><th>Action</th><th>How</th><th>What happens</th></tr></thead>
+    <tbody>
+      <tr><td>Move crop</td><td>Left-click and drag inside the orange frame</td><td>Repositions the crop while keeping it inside the image.</td></tr>
+      <tr><td>Resize crop</td><td>Drag the orange lower-right handle</td><td>Changes crop size while preserving the aspect ratio.</td></tr>
+      <tr><td>Zoom</td><td>Scroll the mouse wheel</td><td>Zooms the view; it does not change export dimensions.</td></tr>
+      <tr><td>Pan</td><td>Hold middle mouse button and drag</td><td>Moves the view over a zoomed image.</td></tr>
+      <tr><td>Change format</td><td>Choose another Aspect preset</td><td>Changes the crop ratio and may resize the current frame to fit.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout"><strong>Keep the subject clear of the logo corner.</strong> The logo is positioned inside the crop. If it overlaps the subject, move the crop or switch between Top-Left and Top-Right.</div>
+  <h3>Preview versus exported size</h3>
+  <p>The editor displays the crop at a convenient screen size. Export dimensions come from the preset table on the next page, not from the zoom level or the displayed crop size. The output is resized to those dimensions before the logo is composited.</p>
+  <p>The app warns once per image and preset when the source image is smaller than the target output. It still exports at the preset dimensions, which means the crop may be upscaled. Upscaling increases pixel dimensions but does not restore missing detail.</p>
+  <h3>Queued crops as guides</h3>
+  <p>When crops are queued, their rectangles remain visible as dashed outlines. Click one to return to that queued crop for editing. While dragging the active crop, it can snap to the other queued rectangles for alignment.</p>
+  <div class="callout info"><strong>Tip:</strong> zoom in for precise positioning, then zoom out to check the overall composition. Zooming changes only the view.</div>
+  <div class="footer"><span>Framing and crop behavior</span><span>Social Cropper · User manual</span></div>
+</section>
+
+<section class="page">
+  <div class="eyebrow">03 · Output formats</div>
+  <h2>Aspect presets and dimensions</h2>
+  <p>Each preset sets both the crop ratio and the final pixel dimensions. Output is always PNG. Use the table to choose the right format for the destination or project brief.</p>
+  <table>
+    <thead><tr><th>Preset</th><th>Crop ratio</th><th>PNG dimensions</th><th>Logo</th></tr></thead>
+    <tbody>
+      <tr><td>Instagram Square</td><td>1:1</td><td>1080 × 1080</td><td>Allowed</td></tr>
+      <tr><td>Instagram Portrait (4:5)</td><td>4:5</td><td>1080 × 1350</td><td>Allowed</td></tr>
+      <tr><td>Story/Reel (9:16)</td><td>9:16</td><td>1080 × 1920</td><td>Allowed</td></tr>
+      <tr><td>Facebook Post</td><td>16:9</td><td>1920 × 1080</td><td>Allowed</td></tr>
+      <tr><td>X/Twitter</td><td>2:1</td><td>1920 × 960</td><td>Allowed</td></tr>
+      <tr><td>Ad Banner</td><td>1:1</td><td>120 × 120</td><td>Disabled</td></tr>
+      <tr><td>Wide 3:2 (Sendy wens)</td><td>3:2</td><td>600 × 400</td><td>Allowed</td></tr>
+      <tr><td>Ultrawide 3:1 (Sendy header)</td><td>3:1</td><td>600 × 200</td><td>Allowed</td></tr>
+    </tbody>
+  </table>
+  <h3>About small source images</h3>
+  <p>If either source dimension is below the preset’s target dimension, the app displays a quality warning. Export still proceeds at the listed size. A source may be large enough overall while the selected crop is smaller; the exported crop is resized to the target dimensions in either case.</p>
+  <div class="callout warning"><strong>Ad Banner is a special preset.</strong> It is square at 120 × 120 pixels and does not permit a logo. The logo toggle and position controls are disabled while it is selected.</div>
+  <h3>Presets are built in</h3>
+  <p>The current project defines these presets in the app. There is no in-app editor for adding or changing aspect ratios or output dimensions.</p>
+  <div class="footer"><span>Aspect presets</span><span>Social Cropper · User manual</span></div>
+</section>
+
+<section class="page">
+  <div class="eyebrow">04 · Add a logo</div>
+  <h2>Add a logo preset</h2>
+  <p>Logo presets let you place an SVG brand mark on the exported image. After adding a logo, choose <strong>Include Logo</strong>, select the new name in <strong>Logo Preset</strong>, and choose <strong>Top-Left</strong> or <strong>Top-Right</strong>.</p>
+  <h3>Add a new logo</h3>
+  <ol>
+    <li>Choose <strong>File → Add Logo…</strong> and select an SVG file.</li>
+    <li>The <strong>Configure Logo</strong> window opens. Set a display name, size mode, size, and margins, then choose OK.</li>
+    <li>The app copies the SVG into its per-user logo folder and adds it to the preset list.</li>
+  </ol>
+  <p>If a JSON file with the same base filename is beside the SVG, the app copies it too and uses its values as the starting configuration. If you have no JSON file, the app starts with a 25% crop-width size and a 1% margin.</p>
+  <figure class="compact">
+    <img src="manual_assets/logo-configuration.png" alt="Actual logo configuration dialog showing display name, size mode, size, and margins">
+    <figcaption>The configuration form shown after adding an SVG. Fields become active or inactive according to the selected Size Mode.</figcaption>
+  </figure>
+  <h3>Find and refresh logos</h3>
+  <p>Choose <strong>File → Open Logos Folder</strong> to see where presets are stored on this computer. Choose <strong>File → Reload Logos</strong> after you add, remove, or change logo files in that folder.</p>
+  <div class="callout warning"><strong>Use SVG files you trust.</strong> The app accepts SVG logos from its logo folder. Treat downloaded SVGs as files from other people, and only add ones you trust.</div>
+  <div class="footer"><span>Adding logo presets</span><span>Social Cropper · User manual</span></div>
+</section>
+
+<section class="page">
+  <div class="eyebrow">05 · Configure logo size</div>
+  <h2>Choose logo size and margins</h2>
+  <p>The configuration form appears when you add a logo. The SVG keeps its proportions as it is resized. Choose a size mode based on how you want the mark to behave across different output formats.</p>
+  <table>
+    <thead><tr><th>Size Mode</th><th>Use it when…</th><th>Size field</th></tr></thead>
+    <tbody>
+      <tr><td>Crop Width Percent</td><td>You want the logo to scale with each export.</td><td>Set Size (%)</td></tr>
+      <tr><td>Width (px)</td><td>You want the rendered logo width to use a fixed pixel value.</td><td>Set Size (px)</td></tr>
+      <tr><td>Height (px)</td><td>You want the rendered logo height to use a fixed pixel value.</td><td>Set Size (px)</td></tr>
+    </tbody>
+  </table>
+  <div class="callout info"><strong>Example:</strong> Crop Width Percent at 25% makes the logo about 270 pixels wide on a 1080-pixel-wide export. Its height depends on the SVG’s proportions.</div>
+  <h3>Set the inset from the edge</h3>
+  <p><strong>Margin (px)</strong> adds a fixed inset. <strong>Margin (%)</strong> adds an inset that scales with the output. If both are set, they are added together. The app keeps the logo inside the exported crop.</p>
+  <h3>Change an existing preset</h3>
+  <p>The app does not have an Edit Logo button. To change one that is already installed:</p>
+  <ol>
+    <li>Choose <strong>File → Open Logos Folder</strong>.</li>
+    <li>Find the JSON file with the same base name as the logo’s SVG.</li>
+    <li>Open the JSON file in a text editor and update the settings.</li>
+    <li>Save the file, return to Social Cropper, and choose <strong>File → Reload Logos</strong>.</li>
+  </ol>
+  <p>Example settings for a logo named <span class="path">Company Mark.svg</span>:</p>
+  <pre class="code">{
+  "display_name": "Company Mark",
+  "size_mode": "crop_width_percent",
+  "size_percent": 25,
+  "margin_px": 0,
+  "margin_percent": 1
+}</pre>
+  <p>For a fixed size, set <span class="path">size_mode</span> to <span class="path">width</span> or <span class="path">height</span>, then set <span class="path">size_px</span>. Keep a copy of the JSON before editing so you can restore the previous settings.</p>
+  <div class="footer"><span>Logo sizing and configuration</span><span>Social Cropper · User manual</span></div>
+</section>
+
+<section class="page">
+  <div class="eyebrow">06 · Single export</div>
+  <h2>Export one image</h2>
+  <div class="step"><div class="num">1</div><p>Open the source image and set the aspect and crop.</p></div>
+  <div class="step"><div class="num">2</div><p>Enable or disable the logo. If enabled, select a logo preset and corner.</p></div>
+  <div class="step"><div class="num">3</div><p>Click <strong>Export PNG</strong> in the toolbar or choose File → Export PNG.</p></div>
+  <div class="step"><div class="num">4</div><p>Choose the destination and filename in the Save dialog.</p></div>
+  <div class="step"><div class="num">5</div><p>After the save succeeds, the app confirms the full path.</p></div>
+  <h3>Default location and filename</h3>
+  <p>The Save dialog starts in the source image’s folder where possible. The suggested name combines the source filename, a short preset token, and the final dimensions. For example:</p>
+  <div class="toolbar"><span class="path">campaign-photo_IG_1080x1080.png</span></div>
+  <p>If the source filename already contains a resolution, the app removes one resolution string before adding the output dimensions. You can edit the proposed name and location in the Save dialog.</p>
+  <h3>What is included in the PNG?</h3>
+  <ul>
+    <li>The selected rectangular crop from the original image.</li>
+    <li>Resizing to the preset’s fixed dimensions.</li>
+    <li>The optional SVG logo, positioned in the chosen upper corner.</li>
+    <li>PNG output; image transparency is retained when present in the source.</li>
+  </ul>
+  <div class="callout info"><strong>For no-logo exports:</strong> clear Include Logo before exporting. A preset that disallows logos automatically disables the logo for that export.</div>
+  <div class="footer"><span>Single-image export</span><span>Social Cropper · User manual</span></div>
+</section>
+
+<section class="page">
+  <div class="eyebrow">07 · Batch work</div>
+  <h2>Queue multiple crops</h2>
+  <p>A queue entry saves the current crop, aspect preset, logo selection, logo position, and include-logo choice. Entries belong to the currently open image and are kept in memory while the app is open.</p>
+  <div class="step"><div class="num">1</div><p>Set the first crop and options, then click <strong>Add Export</strong>.</p></div>
+  <div class="step"><div class="num">2</div><p>Choose another aspect, adjust its crop and logo, and add that export too.</p></div>
+  <div class="step"><div class="num">3</div><p>Click <strong>View Queue</strong> to review, edit, or remove entries.</p></div>
+  <div class="step"><div class="num">4</div><p>Click <strong>Export Queue</strong>, choose an output folder, and let the app process the entries.</p></div>
+  <figure class="compact">
+    <img src="manual_assets/queue-dialog.png" alt="Actual queued exports dialog with two items and edit, remove, clear, and close actions">
+    <figcaption>The queue list shows each preset, output dimensions, crop size, and logo choice.</figcaption>
+  </figure>
+  <h3>Edit or remove a queued crop</h3>
+  <p>Select a row and click <strong>Edit Selected</strong>, double-click a row, or click that crop’s dashed rectangle in the editor. Change the crop or settings and click <strong>Update Export</strong>. To remove entries, select one or more rows and choose <strong>Remove Selected</strong>; <strong>Clear Queue</strong> removes all entries after confirmation.</p>
+  <h3>Batch results</h3>
+  <p>Choose an output folder when prompted. Successful exports are removed from the queue. Failed entries remain so you can correct them and retry.</p>
+  <div class="callout warning"><strong>Opening another image clears the queue.</strong> Export the queue or finish editing it before loading a different source image. The queue is also cleared when you close the app.</div>
+  <div class="footer"><span>Queue and batch export</span><span>Social Cropper · User manual</span></div>
+</section>
+
+<section class="page">
+  <div class="eyebrow">08 · Help</div>
+  <h2>Troubleshooting and useful details</h2>
+  <table>
+    <thead><tr><th>Symptom</th><th>What to check</th></tr></thead>
+    <tbody>
+      <tr><td>No image appears</td><td>Use File → Open Image and select a supported PNG, JPG/JPEG, BMP, TIF, or TIFF file. If it still fails, try opening and resaving it in an image editor.</td></tr>
+      <tr><td>Logo controls are disabled</td><td>Check Include Logo and the selected preset. Ad Banner disables logos. If no presets are available, use File → Add Logo… or Reload Logos.</td></tr>
+      <tr><td>Logo preview is missing</td><td>Check Include Logo and the selected preset. Reload logos and confirm the SVG is in the folder opened by File → Open Logos Folder.</td></tr>
+      <tr><td>Image quality warning</td><td>The source dimensions are smaller than the preset target. The output remains the preset size, but may be upscaled.</td></tr>
+      <tr><td>Batch export leaves an item behind</td><td>That item failed. Read the warning, check the logo file and destination permissions, then retry.</td></tr>
+      <tr><td>Could not save an image</td><td>Choose a writable folder and confirm the filename is valid. For batches, retry in a local folder such as Pictures.</td></tr>
+      <tr><td>Crop frame is hard to position</td><td>Zoom in with the wheel; pan with the middle mouse button. The crop remains bounded to the source image.</td></tr>
+    </tbody>
+  </table>
+  <h3>Image and logo notes</h3>
+  <p>Supported input images are PNG, JPG/JPEG, BMP, TIF, and TIFF. Exports are PNGs at the selected preset dimensions. Logo presets are stored per user; use <strong>File → Open Logos Folder</strong> to open the exact folder on this computer.</p>
+  <h3>Important queue filename limitation</h3>
+  <p>Batch filenames are based on the source name, preset token, and output dimensions. Two queue entries for the same preset therefore produce the same filename. The later save can replace the earlier file without a separate overwrite prompt. Avoid queueing multiple crops with the same preset into one batch destination.</p>
+  <div class="callout info"><strong>Queue lifetime:</strong> the queue is only kept while the app is open. Export or record it before closing Social Cropper.</div>
+  <div class="footer"><span>Troubleshooting and reference</span><span>Social Cropper · User manual</span></div>
+</section>
+
+</body>
+</html>
